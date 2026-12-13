@@ -44,6 +44,18 @@ body {
     margin: 0;
     min-height: 100vh;
     background-color: var(--color-noche);
+
+    /* Fondo del bosque compartido por todas las pantallas */
+    background-image:
+        linear-gradient(
+            rgba(11, 16, 38, 0.45),
+            rgba(11, 16, 38, 0.65)
+        ),
+        url("../assets/img/Foto_fondo.jpg");
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
+
     color: var(--color-texto);
     font-family: var(--fuente-texto);
     display: flex;
@@ -61,4 +73,9 @@ h1,
 h2,
 h3 {
     font-family: var(--fuente-titulo);
+}
+
+/* El atributo hidden siempre oculta, aunque otra regla ponga display */
+[hidden] {
+    display: none !important;
 }
