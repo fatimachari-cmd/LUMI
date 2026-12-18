@@ -76,8 +76,8 @@ async function cogerLuz(sala, idJugador, especial) {
     const r2 = fin.ranking.find(function(r) { return r.id === "j2"; });
     ok(r1.estadisticas.normales === cogidas.normales && r1.estadisticas.especiales === cogidas.especiales,
         "j1: " + r1.estadisticas.normales + " normales y " + r1.estadisticas.especiales + " especiales, como las recogidas");
-    ok(r1.puntos === r1.estadisticas.normales * 1 + r1.estadisticas.especiales * 3 && r1.puntos === puntosJ1,
-        "j1: los puntos (" + r1.puntos + ") cuadran con las luces (1 y 3 puntos)");
+    ok(r1.puntos === r1.estadisticas.normales * 100 + r1.estadisticas.especiales * 300 && r1.puntos === puntosJ1,
+        "j1: los puntos (" + r1.puntos + ") cuadran con las luces (100 y 300 puntos)");
     ok(r1.estadisticas.mejorSerie === cogidas.normales + cogidas.especiales, "j1: mejor serie " + r1.estadisticas.mejorSerie);
     ok(r1.estadisticas.primeraLuz !== null && r1.estadisticas.primeraLuz >= 0.3 && r1.estadisticas.primeraLuz < 2,
         "j1: primera luz a los " + r1.estadisticas.primeraLuz + " s");

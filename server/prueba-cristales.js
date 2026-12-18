@@ -7,7 +7,7 @@
 //  1. Los cristales aparecen en sitios accesibles, uno solo a la vez.
 //  2. Nadie tiene ventaja: la distancia andando es parecida para todos.
 //  3. Si nadie lo coge, desaparece a los 15 s.
-//  4. Cada recompensa funciona: +5, destello recargado, imán y puntos x2.
+//  4. Cada recompensa funciona: +1000, destello recargado, imán y puntos x2.
 //  5. Los puntos x2 solo cuentan para las luces cogidas durante el efecto.
 //  6. El imán no coge luces a través de las paredes.
 //  7. Los efectos se acaban a su hora y también al terminar la partida.
@@ -120,7 +120,7 @@ function lejosDeTodo(sala) {   // aparta a los jugadores para que no cojan nada 
     const antes = j1.puntos;
     jg.efectos.j1.doble = Date.now() + 8000;     // con puntos x2 activos...
     const r = darle("dorado");
-    ok(r && r.tipo === "dorado" && j1.puntos === antes + 5, "dorado: +5 puntos (y no se duplica con puntos x2)");
+    ok(r && r.tipo === "dorado" && j1.puntos === antes + 1000, "dorado: +1000 puntos (y no se duplica con puntos x2)");
     jg.efectos.j1.doble = 0;
 
     jg.destello.j1.listo = Date.now() + 9000;     // destello gastado
@@ -142,22 +142,22 @@ function lejosDeTodo(sala) {   // aparta a los jugadores para que no cojan nada 
     soloEstaLuz(sala, j1.x, j1.y, false);
     let p0 = j1.puntos;
     juego._recogerParaPruebas(sala);
-    ok(j1.puntos === p0 + 2 && ultimo("luzRecogida").doble === true, "luz normal durante el efecto: +2");
+    ok(j1.puntos === p0 + 200 && ultimo("luzRecogida").doble === true, "luz normal durante el efecto: +200");
     soloEstaLuz(sala, j1.x, j1.y, true);
     p0 = j1.puntos;
     juego._recogerParaPruebas(sala);
-    ok(j1.puntos === p0 + 6, "luz azul durante el efecto: +6");
+    ok(j1.puntos === p0 + 600, "luz azul durante el efecto: +600");
     await espera(350);
     soloEstaLuz(sala, j1.x, j1.y, false);
     p0 = j1.puntos;
     juego._recogerParaPruebas(sala);
-    ok(j1.puntos === p0 + 1 && ultimo("luzRecogida").doble === false, "luz cogida justo después de los 8 s: +1 (ya no cuenta doble)");
+    ok(j1.puntos === p0 + 100 && ultimo("luzRecogida").doble === false, "luz cogida justo después de los 8 s: +100 (ya no cuenta doble)");
     const j2 = jg.jugadores[1];
     jg.efectos.j1.doble = Date.now() + 5000;
     soloEstaLuz(sala, j2.x, j2.y, false);
     p0 = j2.puntos;
     juego._recogerParaPruebas(sala);
-    ok(j2.puntos === p0 + 1, "el efecto es solo de quien cogió el cristal: el otro jugador sigue con +1");
+    ok(j2.puntos === p0 + 100, "el efecto es solo de quien cogió el cristal: el otro jugador sigue con +100");
     jg.efectos.j1.doble = 0;
 
     // ----- 6: el imán y las paredes -----
@@ -230,7 +230,7 @@ function lejosDeTodo(sala) {   // aparta a los jugadores para que no cojan nada 
     const ra = fin.ranking.find(function(r) { return r.id === "j1"; });
     const rb = fin.ranking.find(function(r) { return r.id === "j2"; });
     ok(ra.estadisticas.cristales === 2 && rb.estadisticas.cristales === 1, "estadísticas: j1 " + ra.estadisticas.cristales + " cristales, j2 " + rb.estadisticas.cristales);
-    ok(rb.puntos === 5 && fin.ganadores[0] === "j2", "el ganador sigue siendo el de más puntos (j2 con 5)");
+    ok(rb.puntos === 1000 && fin.ganadores[0] === "j2", "el ganador sigue siendo el de más puntos (j2 con 1000)");
 
     console.log(fallos === 0 ? "\nTodo correcto." : "\n" + fallos + " fallo(s).");
     process.exit(fallos === 0 ? 0 : 1);

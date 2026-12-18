@@ -16,6 +16,8 @@
     <link rel="stylesheet" href="css/componentes.css">
     <link rel="stylesheet" href="css/pantallas.css">
     <link rel="stylesheet" href="css/juego.css">
+    <link rel="stylesheet" href="css/menu-juego.css">
+    <link rel="stylesheet" href="css/resultados.css">
 </head>
 
 <body>
@@ -86,6 +88,13 @@
 
             </form>
 
+            <ul class="rasgos-inicio" aria-label="Características del juego">
+                <li><span aria-hidden="true">👥</span> 2 a 4 jugadores</li>
+                <li><span aria-hidden="true">⏱️</span> Partidas de 3 minutos</li>
+                <li><span aria-hidden="true">🗺️</span> Mapa nuevo cada partida</li>
+                <li><span aria-hidden="true">📱</span> Ordenador y móvil</li>
+            </ul>
+
         </section>
 
         <!-- PANTALLA: Cómo se juega -->
@@ -138,7 +147,7 @@
                             <img src="assets/img/ayuda/paso-luces.svg" class="paso-icono" alt="">
                             <div class="paso-texto">
                                 <h2>Recoge luces</h2>
-                                <p>Las luces doradas valen 1 punto y las especiales, 3.</p>
+                                <p>Las luces doradas valen 100 puntos y las especiales, 300.</p>
                             </div>
                             <img src="assets/img/ayuda/deco-luz-especial.svg" class="paso-deco" alt="">
                         </div>
@@ -449,11 +458,22 @@
 
                 <!-- Final de la partida: ganador y puntuaciones (lo rellena juego.js) -->
                 <div id="finPartida" class="fin-partida" role="dialog" aria-modal="true" aria-labelledby="tituloFinPartida" hidden>
-                    <h2 id="tituloFinPartida">¡Fin de la partida!</h2>
+                    <div class="cartel-resultados">
+                        <svg class="laurel-titulo" viewBox="0 0 60 40" aria-hidden="true"><path d="M56 36 C40 34 22 26 10 10" stroke="#F2C14E" stroke-width="2.5" fill="none" stroke-linecap="round"/><path d="M10 10 C4 4 4 -2 8 -4 C14 2 14 8 10 10Z M22 22 C14 22 8 16 6 10 C14 10 20 16 22 22Z M24 22 C22 14 26 8 32 6 C34 14 30 20 24 22Z M38 30 C30 32 22 28 20 24 C28 22 34 24 38 30Z M40 30 C40 22 44 18 50 16 C50 24 46 28 40 30Z" fill="#F2C14E"/></svg>
+                        <h2 id="tituloFinPartida">¡Fin de la partida!</h2>
+                        <svg class="laurel-titulo laurel-derecho" viewBox="0 0 60 40" aria-hidden="true"><path d="M56 36 C40 34 22 26 10 10" stroke="#F2C14E" stroke-width="2.5" fill="none" stroke-linecap="round"/><path d="M10 10 C4 4 4 -2 8 -4 C14 2 14 8 10 10Z M22 22 C14 22 8 16 6 10 C14 10 20 16 22 22Z M24 22 C22 14 26 8 32 6 C34 14 30 20 24 22Z M38 30 C30 32 22 28 20 24 C28 22 34 24 38 30Z M40 30 C40 22 44 18 50 16 C50 24 46 28 40 30Z" fill="#F2C14E"/></svg>
+                    </div>
                     <p id="textoFinPartida"></p>
-                    <div id="totalesFinPartida" class="fin-totales" aria-label="Resumen de la partida"></div>
-                    <ol id="rankingFinal" class="ranking-final" aria-label="Puntuaciones finales"></ol>
-                    <button type="button" id="btnVolverSala" class="btn btn-principal">Volver a la sala</button>
+                    <div id="podioFinal" class="podio" aria-hidden="true"></div>
+                    <details class="detalle-final">
+                        <summary>Ver estadísticas</summary>
+                        <div id="totalesFinPartida" class="fin-totales" aria-label="Resumen de la partida"></div>
+                        <ol id="rankingFinal" class="ranking-final" aria-label="Puntuaciones finales"></ol>
+                    </details>
+                    <div class="botones-final">
+                        <button type="button" id="btnVolverInicio" class="btn btn-secundario"><span aria-hidden="true">🏠</span> Volver al inicio</button>
+                        <button type="button" id="btnVolverSala" class="btn btn-principal"><span aria-hidden="true">↻</span> Jugar de nuevo</button>
+                    </div>
                 </div>
 
             </div>
@@ -479,6 +499,9 @@
     <script src="js/sonidos.js"></script>
     <script src="js/juego.js"></script>
     <script src="js/mapa-generado.js"></script>
+    <script src="js/controles-tactiles.js"></script>
+    <script src="js/menu-animado.js"></script>
+    <script src="js/efectos-chulos.js"></script>
 
 </body>
 </html>

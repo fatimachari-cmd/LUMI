@@ -43,7 +43,9 @@ let tiempoRestante = 0;
 let juegoActivo = false;
 let fondoMapa = null; // canvas del tamaño del mundo con el suelo ya dibujado
 let luces = [];        // luces activas: { id, x, y, especial }
-let textosPuntos = []; // "+1" / "+3" que suben y se desvanecen
+let textosPuntos = []; // "+100" / "+300" que suben y se desvanecen
+let puntosMostrados = 0;  // lo que enseña «Tus puntos» mientras sube hasta el total real
+let puntosObjetivo = 0;
 let firmaMarcador = ""; // para rehacer el marcador solo cuando cambia
 
 
@@ -634,8 +636,8 @@ function acercarJugadores(segundos) {
 // ==========================================
 // LUCES RECOGIBLES Y TEXTOS DE PUNTOS
 // ==========================================
-const COLOR_LUZ_NORMAL = "255, 214, 107";   // dorada: 1 punto
-const COLOR_LUZ_ESPECIAL = "120, 200, 255"; // azul: 3 puntos
+const COLOR_LUZ_NORMAL = "255, 214, 107";   // dorada: 100 puntos
+const COLOR_LUZ_ESPECIAL = "120, 200, 255"; // azul: 300 puntos
 
 function dibujarLuzRecogible(luz, tiempo, cx, cy) {
     if (luz.x < cx - 40 || luz.x > cx + anchoVista() + 40 || luz.y < cy - 40 || luz.y > cy + altoVista() + 40) return;
@@ -662,7 +664,7 @@ function dibujarLuzRecogible(luz, tiempo, cx, cy) {
 // ----- Cristales especiales (fase 4) -----
 // La imagen del cristal (generada con IA) se tiñe del color de cada tipo
 const TIPOS_CRISTAL = {
-    dorado:  { color: "255, 200, 60",  nombre: "dorado",       texto: "+5" },
+    dorado:  { color: "255, 200, 60",  nombre: "dorado",       texto: "+1.000", tamano: 34 },
     energia: { color: "110, 230, 140", nombre: "de energía",   texto: "¡Destello listo!" },
     iman:    { color: "190, 130, 255", nombre: "imán",         texto: "¡Imán!" },
     doble:   { color: "255, 120, 190", nombre: "de puntos x2", texto: "¡Puntos x2!" }
@@ -748,19 +750,28 @@ function limpiarCristales() {
     clearTimeout(temporizadorAviso);
 }
 
-const DURACION_TEXTO = 900; // ms
+const DURACION_TEXTO = 1100; // ms
+
+// Números grandes con punto de miles: 12400 -> "12.400"
+function formatearPuntos(n) {
+    return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+}
 
 function dibujarTextosPuntos(tiempo) {
     textosPuntos = textosPuntos.filter(function(t) { return tiempo - (t.inicio || tiempo) < DURACION_TEXTO; });
-    ctx.font = "700 18px Nunito, sans-serif";
     ctx.textAlign = "center";
-    ctx.lineWidth = 3;
+    ctx.lineWidth = 4;
+    ctx.lineJoin = "round";
     textosPuntos.forEach(function(t) {
         if (!t.inicio) t.inicio = tiempo;   // empieza en el primer fotograma en que se dibuja
         const avance = (tiempo - t.inicio) / DURACION_TEXTO;
+        // Aparece con un pequeño «salto»: crece rápido y vuelve a su tamaño
+        const salto = avance < 0.15 ? 1 + (avance / 0.15) * 0.35 : (avance < 0.3 ? 1.35 - ((avance - 0.15) / 0.15) * 0.35 : 1);
+        const tamano = Math.round((t.tamano || 24) * salto);
+        ctx.font = "800 " + tamano + "px Nunito, sans-serif";
         const p = aPantalla(t.x, t.y - 20);           // en píxeles de pantalla
-        const y = p.y - avance * 30;
-        ctx.globalAlpha = 1 - avance;
+        const y = p.y - avance * 45;
+        ctx.globalAlpha = avance < 0.6 ? 1 : 1 - (avance - 0.6) / 0.4;
         ctx.strokeStyle = "rgba(11, 16, 38, 0.85)";
         ctx.strokeText(t.texto, p.x, y);
         ctx.fillStyle = t.color || (t.especial ? "#9FDBFF" : "#FFD86B");
@@ -944,12 +955,13 @@ function dibujar(tiempo) {
     dibujarNiebla(tiempo);
 
     // 7. Ya en píxeles de pantalla (no cambian con el zoom): bordes oscuros,
-    //    nombres, corona del que va ganando y textos "+1" / "+3"
+    //    nombres, corona del que va ganando y textos "+100" / "+300"
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     dibujarVineta();
     const lider = buscarLider();
     jugadoresJuego.forEach(function(jug) { dibujarNombre(jug, jug === lider); dibujarEstrellasBloqueo(jug, tiempo); });
     dibujarTextosPuntos(tiempo);
+    subirPuntosMostrados();
 
     requestAnimationFrame(dibujar);
 }
@@ -958,8 +970,19 @@ function dibujar(tiempo) {
 // ==========================================
 // INTERFAZ (HUD)
 // ==========================================
+// «Tus puntos» sube de golpe en unos pocos fotogramas (100, 200, 300...)
+function subirPuntosMostrados() {
+    if (puntosMostrados >= puntosObjetivo) return;
+    const falta = puntosObjetivo - puntosMostrados;
+    puntosMostrados += Math.max(10, Math.ceil(falta * 0.18 / 10) * 10);
+    if (puntosMostrados > puntosObjetivo) puntosMostrados = puntosObjetivo;
+    misPuntos.textContent = formatearPuntos(puntosMostrados);
+}
+
 function actualizarHud() {
     tiempoJuego.textContent = formatearTiempo(tiempoRestante);
+    // Últimos 30 segundos: el reloj se pone rojo y late (solo aspecto)
+    tiempoJuego.parentElement.classList.toggle("urgente", tiempoRestante > 0 && tiempoRestante <= 30000);
 
     // El marcador solo se rehace si cambian los jugadores o los puntos
     const firma = jugadoresJuego.map(function(j) { return j.id + ":" + j.puntos; }).join("|");
@@ -967,7 +990,17 @@ function actualizarHud() {
     firmaMarcador = firma;
 
     const yo = jugadoresJuego.find(function(j) { return j.id === socket.id; });
-    misPuntos.textContent = yo ? yo.puntos : 0;
+    const nuevos = yo ? yo.puntos : 0;
+    if (nuevos > puntosObjetivo) {
+        // Has ganado puntos: el número sube poco a poco y «salta»
+        misPuntos.parentElement.classList.remove("subiendo");
+        void misPuntos.offsetWidth;             // reinicia la animación
+        misPuntos.parentElement.classList.add("subiendo");
+    } else {
+        puntosMostrados = nuevos;               // nueva partida o empate: sin animación
+        misPuntos.textContent = formatearPuntos(nuevos);
+    }
+    puntosObjetivo = nuevos;
 
     // Marcador ordenado de más a menos puntos
     const ordenados = jugadoresJuego.slice().sort(function(a, b) {
@@ -990,7 +1023,7 @@ function actualizarHud() {
 
         const puntos = document.createElement("span");
         puntos.className = "marcador-puntos";
-        puntos.textContent = j.puntos;
+        puntos.textContent = formatearPuntos(j.puntos);
 
         li.appendChild(color);
         li.appendChild(nombre);
@@ -1021,6 +1054,9 @@ function mostrarJuego() {
 
     textosPuntos = [];
     firmaMarcador = "";
+    puntosMostrados = 0;
+    puntosObjetivo = 0;
+    misPuntos.textContent = "0";
     teclas = { arriba: false, abajo: false, izquierda: false, derecha: false };
     partidaEnMarcha = true;
     actualizarHud();
@@ -1160,11 +1196,11 @@ socket.on("estadoPartida", function(datos) {
     actualizarHud();
 });
 
-// Alguien ha cogido una luz: "+1" o "+3" encima
+// Alguien ha cogido una luz: "+100" o "+300" encima
 socket.on("luzRecogida", function(datos) {
     if (!juegoActivo) return;
-    textosPuntos.push({ x: datos.x, y: datos.y, texto: "+" + datos.puntos, especial: datos.especial, inicio: 0,
-        color: datos.doble ? "#FF9ACB" : null });
+    textosPuntos.push({ x: datos.x, y: datos.y, texto: "+" + formatearPuntos(datos.puntos), especial: datos.especial, inicio: 0,
+        color: datos.doble ? "#FF9ACB" : null, tamano: datos.especial || datos.doble ? 28 : 24 });
     // Solo suena la luz que coges tú (las de los demás se ven, pero no suenan)
     if (datos.idJugador === socket.id) Sonidos.tocar(datos.especial ? "especial" : "luz");
 });
@@ -1199,7 +1235,7 @@ socket.on("cristalRecogido", function(datos) {
     if (!juegoActivo || !datos || !TIPOS_CRISTAL[datos.tipo]) return;
     cristal = null;
     const tipo = TIPOS_CRISTAL[datos.tipo];
-    textosPuntos.push({ x: datos.x, y: datos.y, texto: tipo.texto, inicio: 0, color: "rgb(" + tipo.color + ")" });
+    textosPuntos.push({ x: datos.x, y: datos.y, texto: tipo.texto, inicio: 0, color: "rgb(" + tipo.color + ")", tamano: tipo.tamano || 22 });
     if (datos.idJugador === socket.id) {
         Sonidos.tocar("especial");
     } else {
@@ -1331,7 +1367,7 @@ function mostrarResultado(datos) {
 
         const puntos = document.createElement("span");
         puntos.className = "marcador-puntos";
-        puntos.textContent = j.puntos + (j.puntos === 1 ? " punto" : " puntos");
+        puntos.textContent = formatearPuntos(j.puntos) + (j.puntos === 1 ? " punto" : " puntos");
 
         li.appendChild(puesto);
         li.appendChild(color);
@@ -1341,10 +1377,71 @@ function mostrarResultado(datos) {
         rankingFinal.appendChild(li);
     });
     mostrarTotales(datos.totales);
+    dibujarPodio(datos.ranking);
+    finPartida.querySelector(".detalle-final").open = false;
 
     finPartida.hidden = false;
     btnVolverSala.focus();
 }
+
+// Podio del final: 2.º a la izquierda, 1.º en el centro y 3.º a la derecha,
+// cada uno con su explorador y su color. Con empate comparten puesto.
+function dibujarPodio(ranking) {
+    const podio = document.getElementById("podioFinal");
+    podio.innerHTML = "";
+    const primeros = ranking.slice(0, 3);
+    let puesto = 0;
+    primeros.forEach(function(j, i) {
+        if (i === 0 || j.puntos !== primeros[i - 1].puntos) puesto = i + 1;
+        j.puestoPodio = puesto;
+    });
+    const orden = [primeros[1], primeros[0], primeros[2]].filter(Boolean);
+
+    orden.forEach(function(j) {
+        const columna = document.createElement("div");
+        const esPrimero = j === primeros[0];
+        columna.className = "podio-columna podio-" + (esPrimero ? "primero" : j === primeros[1] ? "segundo" : "tercero");
+        if (j.id === socket.id) columna.classList.add("soy-yo");
+        columna.style.setProperty("--color", colorJugador(j.color));
+
+        const figura = document.createElement("div");
+        figura.className = "podio-figura";
+        if (j.puestoPodio === 1 && j.puntos > 0) {
+            figura.innerHTML = '<span class="podio-corona">👑</span>' +
+                '<svg class="podio-laurel" viewBox="0 0 120 100"><g fill="#F2C14E">' +
+                '<path d="M28 92 C10 74 6 46 18 18" stroke="#F2C14E" stroke-width="3" fill="none"/>' +
+                '<path d="M92 92 C110 74 114 46 102 18" stroke="#F2C14E" stroke-width="3" fill="none"/>' +
+                '<ellipse cx="12" cy="30" rx="5" ry="10" transform="rotate(-20 12 30)"/><ellipse cx="8" cy="50" rx="5" ry="10" transform="rotate(-5 8 50)"/>' +
+                '<ellipse cx="12" cy="70" rx="5" ry="10" transform="rotate(15 12 70)"/><ellipse cx="24" cy="86" rx="5" ry="10" transform="rotate(40 24 86)"/>' +
+                '<ellipse cx="108" cy="30" rx="5" ry="10" transform="rotate(20 108 30)"/><ellipse cx="112" cy="50" rx="5" ry="10" transform="rotate(5 112 50)"/>' +
+                '<ellipse cx="108" cy="70" rx="5" ry="10" transform="rotate(-15 108 70)"/><ellipse cx="96" cy="86" rx="5" ry="10" transform="rotate(-40 96 86)"/>' +
+                '</g></svg>';
+        }
+        if (typeof window.LumiExplorador === "function") {
+            figura.appendChild(window.LumiExplorador(j.color, esPrimero ? 112 : 88));
+        }
+
+        const bloque = document.createElement("div");
+        bloque.className = "podio-bloque";
+        const medalla = document.createElement("span");
+        medalla.className = "podio-medalla medalla-" + j.puestoPodio;
+        medalla.textContent = j.puestoPodio;
+        const nombre = document.createElement("span");
+        nombre.className = "podio-nombre";
+        nombre.textContent = j.nombre;
+        const puntos = document.createElement("span");
+        puntos.className = "podio-puntos";
+        puntos.textContent = "⭐ " + formatearPuntos(j.puntos) + " pts";
+        bloque.appendChild(medalla);
+        bloque.appendChild(nombre);
+        bloque.appendChild(puntos);
+
+        columna.appendChild(figura);
+        columna.appendChild(bloque);
+        podio.appendChild(columna);
+    });
+}
+
 
 // Alguien ha abandonado: lo quitamos del mapa y del marcador
 socket.on("salaActualizada", function(datos) {
@@ -1372,6 +1469,14 @@ btnSalirJuego.addEventListener("click", function() {
 btnSeguirJugando.addEventListener("click", function() {
     avisoSalir.hidden = true;
     btnSalirJuego.focus();
+});
+
+// Al terminar: salir de la sala y volver a la pantalla de inicio
+document.getElementById("btnVolverInicio").addEventListener("click", function() {
+    socket.emit("salirSala");
+    cerrarJuego();
+    pantallaInicio.hidden = false;   // navegacion.js
+    nombreJugador.focus();
 });
 
 // Al terminar: volver a la sala de espera (el lobby ya está actualizado)
